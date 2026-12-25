@@ -2,6 +2,8 @@ package com.example.nekoqr.controller;
 
 import com.example.nekoqr.controller.dto.LinkPageResponse;
 import com.example.nekoqr.controller.dto.ShortLinkControllerDto;
+import com.example.nekoqr.entity.ShortLink;
+import com.example.nekoqr.exception.LinkNotFoundException;
 import com.example.nekoqr.mapper.ShortLinkMapper;
 import com.example.nekoqr.service.ShortLinkService;
 import com.example.nekoqr.service.spec.ShortLinkServiceSpec;
@@ -100,6 +102,7 @@ public class ShortLinkController {
             @PathVariable String code,
             @RequestParam(defaultValue = "300") int size)
     {
+
 
         int safeSize = Math.min(Math.max(size, MIN_QR_SIZE), MAX_QR_SIZE);
         byte[] png = shortLinkService.getQrCode(code, safeSize);
