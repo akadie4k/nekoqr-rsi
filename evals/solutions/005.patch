@@ -1,0 +1,36 @@
+diff --git a/src/main/java/com/example/nekoqr/controller/dto/AuthControllerDto.java b/src/main/java/com/example/nekoqr/controller/dto/AuthControllerDto.java
+index 3c299e9..520cb67 100644
+--- a/src/main/java/com/example/nekoqr/controller/dto/AuthControllerDto.java
++++ b/src/main/java/com/example/nekoqr/controller/dto/AuthControllerDto.java
+@@ -1,5 +1,6 @@
+ package com.example.nekoqr.controller.dto;
+ 
++import jakarta.validation.constraints.AssertTrue;
+ import jakarta.validation.constraints.NotBlank;
+ import jakarta.validation.constraints.Pattern;
+ import jakarta.validation.constraints.Size;
+@@ -8,6 +9,7 @@ import lombok.Data;
+ import lombok.NoArgsConstructor;
+ import lombok.experimental.Accessors;
+ 
++import java.nio.charset.StandardCharsets;
+ import java.time.LocalDateTime;
+ import java.util.UUID;
+ 
+@@ -25,10 +27,15 @@ public class AuthControllerDto {
+                 message = "Username must be 3-50 characters of A-Z a-z 0-9 _ . -")
+         private String username;
+ 
+-        // BCrypt only uses the first 72 bytes, so longer passwords are rejected
+         @NotBlank
+         @Size(min = 8, max = 72, message = "Password must be 8-72 characters")
+         private String password;
++
++        // BCrypt accepts at most 72 bytes, and one Thai character takes 3 bytes in UTF-8
++        @AssertTrue(message = "Password is too long (max 72 bytes, about 24 Thai characters)")
++        public boolean isPasswordWithinBcryptLimit() {
++            return password == null || password.getBytes(StandardCharsets.UTF_8).length <= 72;
++        }
+     }
+ 
+     @Data

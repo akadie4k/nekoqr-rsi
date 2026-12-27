@@ -1,0 +1,23 @@
+diff --git a/src/main/java/com/example/nekoqr/controller/RedirectController.java b/src/main/java/com/example/nekoqr/controller/RedirectController.java
+index f3637f5..3705263 100644
+--- a/src/main/java/com/example/nekoqr/controller/RedirectController.java
++++ b/src/main/java/com/example/nekoqr/controller/RedirectController.java
+@@ -2,6 +2,7 @@ package com.example.nekoqr.controller;
+ 
+ import com.example.nekoqr.service.ShortLinkService;
+ import lombok.RequiredArgsConstructor;
++import org.springframework.http.HttpHeaders;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.ResponseEntity;
+ import org.springframework.web.bind.annotation.GetMapping;
+@@ -21,8 +22,9 @@ public class RedirectController {
+     public ResponseEntity<Void> redirect(@PathVariable String code) {
+         String originalUrl = shortLinkService.resolve(code);
+ 
++        // Change URI to raw Location header instead of URI.create() to allow URLs with multiple '#'
+         return ResponseEntity.status(HttpStatus.FOUND)
+-                .location(URI.create(originalUrl))
++                .header(HttpHeaders.LOCATION, originalUrl)
+                 .build();
+     }
+ 

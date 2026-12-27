@@ -1,0 +1,163 @@
+diff --git a/src/main/java/com/example/nekoqr/controller/RedirectController.java b/src/main/java/com/example/nekoqr/controller/RedirectController.java
+index 3705263..8f5408d 100644
+--- a/src/main/java/com/example/nekoqr/controller/RedirectController.java
++++ b/src/main/java/com/example/nekoqr/controller/RedirectController.java
+@@ -1,20 +1,26 @@
+ package com.example.nekoqr.controller;
+ 
++import com.example.nekoqr.exception.LinkExpiredException;
++import com.example.nekoqr.exception.LinkNotFoundException;
+ import com.example.nekoqr.service.ShortLinkService;
++import org.springframework.core.io.ClassPathResource;
++import org.springframework.core.io.Resource;
+ import lombok.RequiredArgsConstructor;
+-import org.springframework.http.HttpHeaders;
+-import org.springframework.http.HttpStatus;
+-import org.springframework.http.ResponseEntity;
++import org.springframework.http.*;
++import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.RestController;
+ 
+ import java.net.URI;
++import java.nio.charset.StandardCharsets;
+ 
+ @RestController
+ @RequiredArgsConstructor
+ public class RedirectController {
+ 
++    private static final MediaType HTML_UTF8 = new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8);
++
+     private final ShortLinkService shortLinkService;
+ 
+     // 302 Found Temporary Redirect
+@@ -28,4 +34,25 @@ public class RedirectController {
+                 .build();
+     }
+ 
++    // People open short links in a browser, so return they a page. The API still returns JSON.
++    @ExceptionHandler(LinkNotFoundException.class)
++    public ResponseEntity<Resource> handleLinkNotFound() {
++        return getHtmlPage(HttpStatus.NOT_FOUND, "pages/link-not-found.html");
++    }
++
++
++    @ExceptionHandler(LinkExpiredException.class)
++    public ResponseEntity<Resource> handleLinkExpired() {
++        return getHtmlPage(HttpStatus.GONE, "pages/link-unavailable.html"); // 410
++    }
++
++
++    // set cacheControl to no-store : browsers may cache 404/410
++    private ResponseEntity<Resource> getHtmlPage(HttpStatus status, String path) {
++        return ResponseEntity.status(status)
++                .contentType(HTML_UTF8)
++                .cacheControl(CacheControl.noStore())
++                .body(new ClassPathResource(path));
++    }
++
+ }
+diff --git a/src/main/java/com/example/nekoqr/controller/ShortLinkController.java b/src/main/java/com/example/nekoqr/controller/ShortLinkController.java
+index 6abc7f1..3f3a397 100644
+--- a/src/main/java/com/example/nekoqr/controller/ShortLinkController.java
++++ b/src/main/java/com/example/nekoqr/controller/ShortLinkController.java
+@@ -2,6 +2,8 @@ package com.example.nekoqr.controller;
+ 
+ import com.example.nekoqr.controller.dto.LinkPageResponse;
+ import com.example.nekoqr.controller.dto.ShortLinkControllerDto;
++import com.example.nekoqr.entity.ShortLink;
++import com.example.nekoqr.exception.LinkNotFoundException;
+ import com.example.nekoqr.mapper.ShortLinkMapper;
+ import com.example.nekoqr.service.ShortLinkService;
+ import com.example.nekoqr.service.spec.ShortLinkServiceSpec;
+@@ -101,6 +103,7 @@ public class ShortLinkController {
+             @RequestParam(defaultValue = "300") int size)
+     {
+ 
++
+         int safeSize = Math.min(Math.max(size, MIN_QR_SIZE), MAX_QR_SIZE);
+         byte[] png = shortLinkService.getQrCode(code, safeSize);
+ 
+diff --git a/src/main/resources/pages/link-not-found.html b/src/main/resources/pages/link-not-found.html
+new file mode 100644
+index 0000000..01dd941
+--- /dev/null
++++ b/src/main/resources/pages/link-not-found.html
+@@ -0,0 +1,34 @@
++<!DOCTYPE html>
++<html lang="th">
++<head>
++    <meta charset="UTF-8">
++    <meta name="viewport" content="width=device-width, initial-scale=1">
++    <meta name="robots" content="noindex">
++    <title>ไม่พบลิงก์นี้ - NekoQR</title>
++    <style>
++        :root { --bg: #fff6ea; --ink: #3a2316; --muted: #6f5a4c; --button: #a84a0c; --button-ink: #ffffff; }
++        @media (prefers-color-scheme: dark) {
++            :root { --bg: #1c130d; --ink: #fcebdc; --muted: #cdb6a5; --button: #fdae6b; --button-ink: #1c130d; }
++        }
++        body {
++            margin: 0; min-height: 100vh; box-sizing: border-box; padding: 24px;
++            display: flex; flex-direction: column; align-items: center; justify-content: center;
++            background: var(--bg); color: var(--ink); text-align: center;
++            font-family: "IBM Plex Sans Thai Looped", "Leelawadee UI", Thonburi, "Noto Sans Thai", sans-serif;
++        }
++        h1 { margin: 16px 0 0; font-size: 26px; line-height: 1.75; }
++        p { margin: 4px 0 24px; max-width: 340px; line-height: 1.75; color: var(--muted); }
++        a {
++            padding: 12px 24px; border-radius: 12px; font-weight: 600; text-decoration: none;
++            background: var(--button); color: var(--button-ink);
++        }
++    </style>
++</head>
++<body>
++<!-- Served by the Next.js frontend on the same domain -->
++<img src="/cats/neko-sad.svg" alt="" width="140" height="140">
++<h1>ไม่พบลิงก์นี้</h1>
++<p>ลองตรวจตัวพิมพ์เล็กและใหญ่ในลิงก์อีกครั้ง</p>
++<a href="/">กลับหน้าแรก</a>
++</body>
++</html>
+\ No newline at end of file
+diff --git a/src/main/resources/pages/link-unavailable.html b/src/main/resources/pages/link-unavailable.html
+new file mode 100644
+index 0000000..7338474
+--- /dev/null
++++ b/src/main/resources/pages/link-unavailable.html
+@@ -0,0 +1,34 @@
++<!DOCTYPE html>
++<html lang="th">
++<head>
++    <meta charset="UTF-8">
++    <meta name="viewport" content="width=device-width, initial-scale=1">
++    <meta name="robots" content="noindex">
++    <title>ลิงก์นี้ใช้งานไม่ได้แล้ว - NekoQR</title>
++    <style>
++        :root { --bg: #fff6ea; --ink: #3a2316; --muted: #6f5a4c; --button: #a84a0c; --button-ink: #ffffff; }
++        @media (prefers-color-scheme: dark) {
++            :root { --bg: #1c130d; --ink: #fcebdc; --muted: #cdb6a5; --button: #fdae6b; --button-ink: #1c130d; }
++        }
++        body {
++            margin: 0; min-height: 100vh; box-sizing: border-box; padding: 24px;
++            display: flex; flex-direction: column; align-items: center; justify-content: center;
++            background: var(--bg); color: var(--ink); text-align: center;
++            font-family: "IBM Plex Sans Thai Looped", "Leelawadee UI", Thonburi, "Noto Sans Thai", sans-serif;
++        }
++        h1 { margin: 16px 0 0; font-size: 26px; line-height: 1.75; }
++        p { margin: 4px 0 24px; max-width: 340px; line-height: 1.75; color: var(--muted); }
++        a {
++            padding: 12px 24px; border-radius: 12px; font-weight: 600; text-decoration: none;
++            background: var(--button); color: var(--button-ink);
++        }
++    </style>
++</head>
++<body>
++<!-- Served by the Next.js frontend on the same domain -->
++<img src="/cats/neko-sleepy.svg" alt="" width="140" height="140">
++<h1>ลิงก์นี้ใช้งานไม่ได้แล้ว</h1>
++<p>ลิงก์อาจหมดอายุหรือถูกปิดไปแล้ว</p>
++<a href="/">กลับหน้าแรก</a>
++</body>
++</html>
+\ No newline at end of file

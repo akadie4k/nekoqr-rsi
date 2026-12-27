@@ -1,0 +1,46 @@
+diff --git a/src/main/java/com/example/nekoqr/controller/RedirectController.java b/src/main/java/com/example/nekoqr/controller/RedirectController.java
+index 8f5408d..5679821 100644
+--- a/src/main/java/com/example/nekoqr/controller/RedirectController.java
++++ b/src/main/java/com/example/nekoqr/controller/RedirectController.java
+@@ -11,9 +11,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.GetMapping;
+ import org.springframework.web.bind.annotation.PathVariable;
+ import org.springframework.web.bind.annotation.RestController;
++import org.springframework.web.util.UriUtils;
+ 
+-import java.net.URI;
+ import java.nio.charset.StandardCharsets;
++import java.util.regex.Pattern;
+ 
+ @RestController
+ @RequiredArgsConstructor
+@@ -21,6 +22,8 @@ public class RedirectController {
+ 
+     private static final MediaType HTML_UTF8 = new MediaType(MediaType.TEXT_HTML, StandardCharsets.UTF_8);
+ 
++    private static final Pattern NOT_PRINTABLE_ASCII = Pattern.compile("[^\\x21-\\x7E]+");
++
+     private final ShortLinkService shortLinkService;
+ 
+     // 302 Found Temporary Redirect
+@@ -28,12 +31,18 @@ public class RedirectController {
+     public ResponseEntity<Void> redirect(@PathVariable String code) {
+         String originalUrl = shortLinkService.resolve(code);
+ 
+-        // Change URI to raw Location header instead of URI.create() to allow URLs with multiple '#'
++        // Set the header directly instead of URI.create() to allow URLs with multiple '#'
+         return ResponseEntity.status(HttpStatus.FOUND)
+-                .header(HttpHeaders.LOCATION, originalUrl)
++                .header(HttpHeaders.LOCATION, toHeaderValue(originalUrl))
+                 .build();
+     }
+ 
++    // Tomcat drops a header with characters it cannot send (Thai, for example), so percent-encode only those
++    private static String toHeaderValue(String url) {
++        return NOT_PRINTABLE_ASCII.matcher(url)
++                .replaceAll(match -> UriUtils.encode(match.group(), StandardCharsets.UTF_8));
++    }
++
+     // People open short links in a browser, so return they a page. The API still returns JSON.
+     @ExceptionHandler(LinkNotFoundException.class)
+     public ResponseEntity<Resource> handleLinkNotFound() {

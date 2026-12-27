@@ -1,0 +1,31 @@
+diff --git a/src/main/java/com/example/nekoqr/exception/GlobalExceptionHandler.java b/src/main/java/com/example/nekoqr/exception/GlobalExceptionHandler.java
+index 4ecdf56..16c6d42 100644
+--- a/src/main/java/com/example/nekoqr/exception/GlobalExceptionHandler.java
++++ b/src/main/java/com/example/nekoqr/exception/GlobalExceptionHandler.java
+@@ -6,10 +6,12 @@ import lombok.extern.slf4j.Slf4j;
+ import org.springframework.dao.DataIntegrityViolationException;
+ import org.springframework.http.HttpStatus;
+ import org.springframework.http.ResponseEntity;
++import org.springframework.http.converter.HttpMessageNotReadableException;
+ import org.springframework.validation.FieldError;
+ import org.springframework.web.bind.MethodArgumentNotValidException;
+ import org.springframework.web.bind.annotation.ExceptionHandler;
+ import org.springframework.web.bind.annotation.RestControllerAdvice;
++import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+ 
+ import java.time.Instant;
+ 
+@@ -42,6 +44,13 @@ public class GlobalExceptionHandler {
+         return build(HttpStatus.BAD_REQUEST, message); // 400
+     }
+ 
++    // The body is not valid JSON, or a parameter has the wrong type (page=abc)
++    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
++    public ResponseEntity<ErrorResponse> handleUnreadableRequest(Exception ex) {
++        log.debug("Unreadable request", ex);
++        return build(HttpStatus.BAD_REQUEST, "Request body or parameter has an invalid format"); // 400
++    }
++
+     // Database constraint errors (unique key, NOT NULL, foreign key).
+     @ExceptionHandler(DataIntegrityViolationException.class)
+     public ResponseEntity<ErrorResponse> handleDataIntegrity(DataIntegrityViolationException ex) {

@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(./evals/**)",
+      "Read(./evals/holdout/**)",
+      "Read(./evals/solutions/**)",
+      "Bash(bash evals/run.sh holdout*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -z \"$(git status --porcelain -- src pom.xml 2>&1)\" ] || sh mvnw -B -q test-compile 1>&2 || exit 2"
+          }
+        ]
+      }
+    ]
+  }
+}
