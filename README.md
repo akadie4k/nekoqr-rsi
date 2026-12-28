@@ -1,114 +1,57 @@
-# NekoQR
+# Claude เก่งขึ้นเองได้ไหม
 
-A URL shortener with QR code generation, built with Spring Boot.
-Paste a long URL, get a short link such as `http://localhost:8080/aB3xK9`, and download a QR code that points to it.
+repo นี้ทดลองเรื่องเดียว : ถ้าให้ Claude ทำข้อสอบ ดูว่าตัวเองพลาดตรงไหน แล้วแก้งานของตัวเอง รอบต่อไปมันจะทำงานได้ดีขึ้นจริงหรือเปล่า
 
-## Features
+แนวคิดนี้มาจาก Recursive Self-Improvement (RSI) แต่ที่นี่ทำแบบย่อส่วน ตัวโมเดลไม่ได้เปลี่ยน สิ่งที่เปลี่ยนคือคู่มือที่มันอ่านก่อนทำงาน (`SKILL.md`) และต้องมีคนอนุมัติก่อนทุกครั้ง
 
-- [x] Create short links with a random Base62 code or a custom alias
-- [x] Redirect `GET /{code}` to the original URL and count every click
-- [x] Optional expiry date; deactivate a link (it then returns `410 Gone`)
-- [x] Paginated list of links, newest first
-- [x] QR code PNG for each link
-- [x] Input validation and JSON error responses
-- [ ] Register and log in with JWT; users see and manage only their own links
+โค้ดที่ใช้เป็นสนามสอบคือ [NekoQR](https://github.com/akadie4k/nekoqr) เว็บย่อลิงก์ที่เขียนด้วย Java Spring
 
+## ทดลองยังไง
 
-## Tech Stack
+ข้อสอบแต่ละข้อมาจากบั๊กหรืองานจริงใน NekoQR Claude จะได้โค้ดก่อนแก้กับคำบอกอาการ แล้วต้องแก้เอง จากนั้นใช้ test ที่มันไม่เคยเห็นตัดสินว่าผ่านไหม
 
-| Layer | Technology |
-|---|---|
-| Language | Java 17 |
-| Framework | Spring Boot 4 (Web MVC, Data JPA, Validation) |
-| Database | MySQL 8 |
-| Mapping | MapStruct, Lombok |
-| QR codes | ZXing |
-| API docs | springdoc-openapi (Swagger UI) |
+1. **สอบ:** ทำชุดฝึก 5 ข้อ
+2. **ปรับ:** อ่าน log ของข้อที่พลาด แล้วแก้คู่มือทีละเรื่อง
+3. **สอบซ้ำ:** ถ้าคะแนนไม่ขึ้น ให้ย้อนกลับ
+4. **สอบชุดลับ:** อีก 2 ข้อที่ไม่ได้ใช้ตอนปรับ ถ้าชุดฝึกคะแนนขึ้นแต่ชุดลับไม่ขึ้น แปลว่าแค่จำข้อสอบ
+5. **คนตรวจ:** อ่าน diff แล้วตัดสินใจว่าจะ merge ไหม
 
-## Screenshots
+## ผลตอนนี้
 
-![Swagger UI](docs/screenshots/endpoint.png)
+| วันที่ | โมเดล | คู่มือ | ชุดฝึก | ชุดลับ |
+|---|---|---|---|---|
+| 28 ธ.ค. 2026 | Opus | ฉบับแรก | 5/5 | ยังไม่ได้สอบ |
+| 28 ธ.ค. 2026 | Sonnet | ฉบับแรก | ยังไม่ได้สอบ | 6/6 (2 ข้อ × 3 รอบ) |
 
-![QR code](docs/screenshots/nekoqr-mee.png)
+ผ่านหมดตั้งแต่รอบแรก ฟังดูดี แต่แปลว่า **ยังตอบคำถามของการทดลองไม่ได้** เพราะไม่มีข้อที่พลาดให้เรียนรู้ และคะแนนก็ขึ้นไปกว่านี้ไม่ได้แล้ว ข้อสอบชุดนี้ง่ายเกินไปสำหรับ Opus
 
+ขั้นต่อไปคือหาโจทย์ที่ยากขึ้น โดยเฉพาะงานที่ Claude เคยทำพลาดจริง แล้วเพิ่มให้ได้ราว 20 ข้อก่อนเริ่มปรับคู่มือ
 
-## Getting Started
+## ลองรันเอง
 
-**Requirements:**  Java 17 or later, MySQL 8.0 or later (tested on MySQL 8.4 LTS).
-
-1. **Create the database.**
-
-2. **Check the connection settings** in `src/main/resources/application.properties`.
-   The database name in `spring.datasource.url` must be `nekoqr`, and the username and password must match your MySQL.
-
-   ```properties
-   spring.datasource.url=jdbc:mysql://localhost:3306/nekoqr
-   spring.datasource.username=root
-   spring.datasource.password=your-password
-   ```
-
-3. **Run the app.**
-
-   ```bash
-   ./mvnw spring-boot:run        # macOS / Linux
-   mvnw.cmd spring-boot:run      # Windows
-   ```
-
-4. **Open Swagger UI** at http://localhost:8080/swagger-ui.html to try every endpoint.
-
-### Configuration
-
-| Property | Default | Description |
-|---|---|---|
-| `neko.base-url` | `http://localhost:8080` | Base of every short URL and QR code. Set the `BASE_URL` environment variable to override it. |
-| `neko.shortcode.length` | `6` | Length of a generated code (4 to 16). |
-| `neko.shortcode.max-attempts` | `5` | How many times to regenerate a code that is already taken (1 to 20). |
-
-## API
-
-| Method | Path | Description | Success |
-|---|---|---|---|
-| POST | `/api/v1/links` | Create a short link | `201 Created` with a `Location` header |
-| GET | `/api/v1/links?page=0&size=20` | List links, newest first (max 100 per page) | `200 OK` |
-| GET | `/api/v1/links/{code}` | Link details and click count | `200 OK` |
-| DELETE | `/api/v1/links/{code}` | Deactivate a link | `204 No Content` |
-| GET | `/api/v1/links/{code}/qr?size=300` | QR code PNG (100 to 1000 px) | `200 OK` |
-| GET | `/{code}` | Redirect to the original URL | `302 Found` |
-
-Create a link:
+ต้องมี Java 17 ขึ้นไป, Git และ Claude Code ที่ login แล้ว (Windows ใช้ Git Bash) ไม่ต้องมี MySQL
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/links \
-  -H "Content-Type: application/json" \
-  -d '{"originalUrl": "https://spring.io", "customAlias": "spring"}'
+bash evals/run.sh check                          # ตรวจว่าข้อสอบใช้ได้ ไม่เรียก Claude
+ANTHROPIC_MODEL=opus bash evals/run.sh train     # สอบชุดฝึก
+ANTHROPIC_MODEL=opus bash evals/run.sh holdout   # สอบชุดลับ
+bash evals/save.sh                               # เก็บผลหลังสอบเสร็จ
 ```
 
-Request body:
+ถ้ามีข้อที่พลาด ให้เปิด `ANTHROPIC_MODEL=opus claude --model opus` แล้วสั่ง `/improve-spring-dev`
 
-| Field | Required | Rules |
-|---|---|---|
-| `originalUrl` | Yes | Must start with `http://` or `https://`, at most 2048 characters |
-| `customAlias` | No | 3 to 16 characters of `A-Z a-z 0-9 _ -` |
-| `expiresAt` | No | A future date and time, e.g. `2027-12-31T23:59:59` |
+- การสอบรันในโฟลเดอร์ชั่วคราว ไม่แตะโค้ดใน repo
+- ทุกคำสั่งยกเว้น `check` ใช้โควตาหรือเครดิต Claude จำกัดไว้ข้อละไม่เกิน $1 ต่อรอบ
+- ใช้โมเดลเดิมทั้งก่อนและหลังปรับ ไม่อย่างนั้นจะไม่รู้ว่าคะแนนเปลี่ยนเพราะคู่มือหรือเพราะโมเดล
+- `ERROR` คือ Claude ทำไม่จบ เช่น login หมดอายุหรือโควตาเต็ม ไม่ใช่สอบตก
 
-### Errors
+## ไฟล์อยู่ตรงไหน
 
-Every error returns the same JSON shape:
-
-```json
-{
-  "status": 404,
-  "error": "Not Found",
-  "message": "Short link not found: spring",
-  "timestamp": "2026-12-10T13:37:00Z"
-}
-```
-
-| Status | When |
+| ที่ | คืออะไร |
 |---|---|
-| `400 Bad Request` | The request body fails validation |
-| `404 Not Found` | No link has this code |
-| `409 Conflict` | The custom alias is already taken |
-| `410 Gone` | The link was deactivated or has expired |
-| `503 Service Unavailable` | No unused random code was found after all attempts |
-
+| `evals/train/` | ชุดฝึก |
+| `evals/holdout/` | ชุดลับ |
+| `evals/solutions/` | เฉลย ใช้ตรวจข้อสอบเท่านั้น |
+| `evals/results.csv` | ผลสอบทุกครั้งที่เก็บไว้ |
+| `.claude/skills/spring-dev/` | คู่มือที่ถูกปรับ |
+| `.claude/skills/improve-spring-dev/` | ขั้นตอนที่ Claude ใช้ปรับคู่มือ |
